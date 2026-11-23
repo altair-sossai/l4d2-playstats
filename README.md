@@ -108,6 +108,8 @@ A complete file is in [L4D2PlayStats.UnitTest/Statistics](https://github.com/alt
 
 Times read from Unix timestamps (`StartTime`, `MapStart`, `TimeStartPresent`, ...) are UTC `DateTime` values. `GameRound.When` is the server's local date and time as written in the file.
 
+Reading and writing do not depend on the current culture: numbers, decimals (always with a point) and dates are read and written the same way on a server or site in any language, so `ToString()` gives back the same content that was read.
+
 Small sample of the values present in the Statistics class.
 ```json
 {

@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using L4D2PlayStats.Enums;
 using L4D2PlayStats.Extensions;
 using L4D2PlayStats.Steam;
@@ -276,10 +277,10 @@ public class Player : SteamUser
     {
         var stringBuilder = new StringBuilder();
 
-        stringBuilder.Append($"{Index};{Client};{SteamId};");
+        stringBuilder.Append(CultureInfo.InvariantCulture, $"{Index};{Client};{SteamId};");
 
         for (var playerStats = PlayerStats.ShotsShotgun; playerStats <= PlayerStats.TimeStopUpright; playerStats++)
-            stringBuilder.Append($"{this[playerStats]};");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"{this[playerStats]};");
 
         return stringBuilder.ToString();
     }

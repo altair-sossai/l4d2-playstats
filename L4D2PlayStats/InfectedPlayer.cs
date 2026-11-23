@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using L4D2PlayStats.Enums;
 using L4D2PlayStats.Extensions;
 using L4D2PlayStats.Steam;
@@ -118,10 +119,10 @@ public class InfectedPlayer : SteamUser
     {
         var stringBuilder = new StringBuilder();
 
-        stringBuilder.Append($"{Index};{Client};{SteamId};");
+        stringBuilder.Append(CultureInfo.InvariantCulture, $"{Index};{Client};{SteamId};");
 
         for (var infectedStats = InfectedStats.DmgTotal; infectedStats <= InfectedStats.TimeStopPresent; infectedStats++)
-            stringBuilder.Append($"{this[infectedStats]};");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"{this[infectedStats]};");
 
         return stringBuilder.ToString();
     }

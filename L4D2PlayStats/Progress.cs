@@ -1,4 +1,5 @@
-﻿using L4D2PlayStats.Extensions;
+﻿using System.Globalization;
+using L4D2PlayStats.Extensions;
 
 namespace L4D2PlayStats;
 
@@ -34,7 +35,7 @@ public class Progress
 
     public override string ToString()
     {
-        return $"{Round};{Team};{Survived};{MaxCompletionScore};{MaxFlowDist};{string.Join(";", Flows)};";
+        return string.Create(CultureInfo.InvariantCulture, $"{Round};{Team};{Survived};{MaxCompletionScore};{MaxFlowDist};{string.Join(";", Flows)};");
     }
 
     public class Flow
@@ -54,7 +55,7 @@ public class Progress
 
         public override string ToString()
         {
-            return $"{FarFlowDist};{CurFlowDist}";
+            return string.Create(CultureInfo.InvariantCulture, $"{FarFlowDist};{CurFlowDist}");
         }
     }
 }

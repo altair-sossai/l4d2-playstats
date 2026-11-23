@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace L4D2PlayStats;
@@ -125,9 +126,11 @@ public class Statistics
 
     private void UpdatePlayerName()
     {
+        // A Steam account listed twice must not make the whole file unreadable: the first name wins.
         var names = PlayerNames
             .Where(p => !string.IsNullOrEmpty(p.CommunityId))
-            .ToDictionary(k => k.CommunityId!, v => v);
+            .GroupBy(p => p.CommunityId!)
+            .ToDictionary(g => g.Key, g => g.First());
 
         foreach (var half in Halves)
         {
@@ -167,8 +170,8 @@ public class Statistics
 
         if (GameRound != null)
         {
-            stringBuilder.Append($"[Gameround:{GameRound.Round}]\n");
-            stringBuilder.Append($"{GameRound}\n\n");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"[Gameround:{GameRound.Round}]\n");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"{GameRound}\n\n");
         }
 
         foreach (var half in Halves)
@@ -177,7 +180,7 @@ public class Statistics
         if (Scoring != null)
         {
             stringBuilder.Append("[Scoring:]\n");
-            stringBuilder.Append($"{Scoring}\n\n");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"{Scoring}\n\n");
         }
 
         if (PlayerNames.Any())
@@ -185,7 +188,7 @@ public class Statistics
             stringBuilder.Append("[PlayerNames:]:\n");
 
             foreach (var playerName in PlayerNames)
-                stringBuilder.Append($"{playerName}\n");
+                stringBuilder.Append(CultureInfo.InvariantCulture, $"{playerName}\n");
 
             stringBuilder.Append("\n");
         }
@@ -215,31 +218,31 @@ public class Statistics
 
             var stringBuilder = new StringBuilder();
 
-            stringBuilder.Append($"[RoundHalf:{RoundHalf.Round}]\n");
-            stringBuilder.Append($"{RoundHalf}\n\n");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"[RoundHalf:{RoundHalf.Round}]\n");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"{RoundHalf}\n\n");
 
             if (Progress != null)
             {
-                stringBuilder.Append($"[Progress:{RoundHalf.Team}]\n");
-                stringBuilder.Append($"{Progress}\n\n");
+                stringBuilder.Append(CultureInfo.InvariantCulture, $"[Progress:{RoundHalf.Team}]\n");
+                stringBuilder.Append(CultureInfo.InvariantCulture, $"{Progress}\n\n");
             }
 
             if (Players.Any())
             {
-                stringBuilder.Append($"[Players:{RoundHalf.Team}]:\n");
+                stringBuilder.Append(CultureInfo.InvariantCulture, $"[Players:{RoundHalf.Team}]:\n");
 
                 foreach (var player in Players)
-                    stringBuilder.Append($"{player}\n");
+                    stringBuilder.Append(CultureInfo.InvariantCulture, $"{player}\n");
 
                 stringBuilder.Append("\n");
             }
 
             if (InfectedPlayers.Any())
             {
-                stringBuilder.Append($"[InfectedPlayers:{RoundHalf.Team}]:\n");
+                stringBuilder.Append(CultureInfo.InvariantCulture, $"[InfectedPlayers:{RoundHalf.Team}]:\n");
 
                 foreach (var infectedPlayer in InfectedPlayers)
-                    stringBuilder.Append($"{infectedPlayer}\n");
+                    stringBuilder.Append(CultureInfo.InvariantCulture, $"{infectedPlayer}\n");
 
                 stringBuilder.Append("\n");
             }

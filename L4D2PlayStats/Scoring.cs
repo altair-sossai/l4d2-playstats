@@ -1,4 +1,5 @@
-﻿using L4D2PlayStats.Extensions;
+﻿using System.Globalization;
+using L4D2PlayStats.Extensions;
 
 namespace L4D2PlayStats;
 
@@ -50,7 +51,7 @@ public class Scoring
 
         public override string ToString()
         {
-            return $"{Letter};{FirstScoresSet};{Score};";
+            return string.Create(CultureInfo.InvariantCulture, $"{Letter};{FirstScoresSet};{Score};");
         }
     }
 }

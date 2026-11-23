@@ -5,8 +5,6 @@ namespace L4D2PlayStats;
 
 public class GameRound
 {
-    private static readonly CultureInfo CultureInfo = new("en-us");
-
     public GameRound()
     {
     }
@@ -24,7 +22,7 @@ public class GameRound
         var time = queue.Dequeue();
         var dateTime = $"{date} {time}";
 
-        When = DateTime.ParseExact(dateTime, "yyyy-MM-dd HH:mm", CultureInfo);
+        When = DateTime.ParseExact(dateTime, "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         TeamSize = queue.DequeueAsInt();
         ConfigurationName = queue.Dequeue();
         MapName = queue.Dequeue();
@@ -38,6 +36,6 @@ public class GameRound
 
     public override string ToString()
     {
-        return $"{Round};{When:yyyy-MM-dd};{When:HH:mm};{TeamSize};{ConfigurationName};{MapName};";
+        return string.Create(CultureInfo.InvariantCulture, $"{Round};{When:yyyy-MM-dd};{When:HH:mm};{TeamSize};{ConfigurationName};{MapName};");
     }
 }

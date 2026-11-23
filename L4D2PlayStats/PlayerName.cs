@@ -1,4 +1,5 @@
-﻿using L4D2PlayStats.Extensions;
+﻿using System.Globalization;
+using L4D2PlayStats.Extensions;
 using L4D2PlayStats.Steam;
 
 namespace L4D2PlayStats;
@@ -26,6 +27,6 @@ public class PlayerName : SteamUser
 
     public override string ToString()
     {
-        return $"{Index};{SteamId};{Name}";
+        return string.Create(CultureInfo.InvariantCulture, $"{Index};{SteamId};{Name}");
     }
 }

@@ -108,6 +108,8 @@ Un archivo completo está en [L4D2PlayStats.UnitTest/Statistics](https://github.
 
 Las horas leídas de timestamps Unix (`StartTime`, `MapStart`, `TimeStartPresent`, ...) son valores `DateTime` en UTC. `GameRound.When` es la fecha y hora local del servidor, tal como se escribe en el archivo.
 
+La lectura y la escritura no dependen de la cultura actual: los números, los decimales (siempre con punto) y las fechas se leen y se escriben igual en un servidor o sitio en cualquier idioma, por lo que `ToString()` devuelve el mismo contenido que se leyó.
+
 Pequeña muestra de los valores presentes en la clase Statistics.
 ```json
 {

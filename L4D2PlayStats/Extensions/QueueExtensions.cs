@@ -4,7 +4,10 @@ namespace L4D2PlayStats.Extensions;
 
 public static class QueueExtensions
 {
-    private static readonly CultureInfo CultureInfo = new("en-us");
+    // The plugin always writes "-1443" and "11629.93", whatever the server's language, so the values are read with the
+    // invariant culture and no thousands separator: "11629,93" fails instead of quietly becoming 1162993.
+    private const NumberStyles IntegerStyle = NumberStyles.AllowLeadingSign;
+    private const NumberStyles DecimalStyle = NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint;
 
     extension(Queue<string> queue)
     {
@@ -15,12 +18,12 @@ public static class QueueExtensions
 
         public int DequeueAsInt()
         {
-            return int.Parse(queue.Dequeue());
+            return int.Parse(queue.Dequeue(), IntegerStyle, CultureInfo.InvariantCulture);
         }
 
         public decimal DequeueAsDecimal()
         {
-            return decimal.Parse(queue.Dequeue(), CultureInfo);
+            return decimal.Parse(queue.Dequeue(), DecimalStyle, CultureInfo.InvariantCulture);
         }
 
         public DateTime? DequeueAsDateTime()
@@ -30,7 +33,7 @@ public static class QueueExtensions
 
         private long DequeueAsLong()
         {
-            return long.Parse(queue.Dequeue());
+            return long.Parse(queue.Dequeue(), IntegerStyle, CultureInfo.InvariantCulture);
         }
     }
 }

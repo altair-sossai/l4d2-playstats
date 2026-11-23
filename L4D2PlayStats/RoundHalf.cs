@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Globalization;
+using System.Text;
 using L4D2PlayStats.Enums;
 using L4D2PlayStats.Extensions;
 
@@ -99,10 +100,10 @@ public class RoundHalf
     {
         var stringBuilder = new StringBuilder();
 
-        stringBuilder.Append($"{Round};{Team};");
+        stringBuilder.Append(CultureInfo.InvariantCulture, $"{Round};{Team};");
 
         for (var shotsShotgun = RoundStats.Restarts; shotsShotgun <= RoundStats.StopTimeTank; shotsShotgun++)
-            stringBuilder.Append($"{this[shotsShotgun]};");
+            stringBuilder.Append(CultureInfo.InvariantCulture, $"{this[shotsShotgun]};");
 
         return stringBuilder.ToString();
     }
