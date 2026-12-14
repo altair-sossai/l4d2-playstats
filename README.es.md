@@ -29,7 +29,7 @@ Cómo el plugin escribe los archivos:
 - El archivo se crea al final de la primera mitad y se completa al final de la segunda mitad. Las secciones `[Scoring:]` y `[PlayerNames:]` solo se escriben después de la segunda mitad, así que un archivo leído después de la primera mitad no tiene marcador ni nombres de jugadores.
 - `sm_stats_writestats 2` también agrega tablas legibles al mismo archivo. La biblioteca se prueba con archivos escritos con `1`.
 
-Para enviar estos archivos a [l4d2-playstats-api](https://github.com/altair-sossai/l4d2-playstats-api), usa el plugin [l4d2_playstats_sync](https://github.com/altair-sossai/l4d2-zone-server/blob/master/addons/sourcemod/plugins/optional/l4d2_playstats_sync.smx).
+Para enviar estos archivos a un sitio que muestra el ranking y las partidas, instala [L4D2 PlayStats Hub](https://github.com/altair-sossai/l4d2-playstats-hub) y su plugin [l4d2_playstats_sync](https://github.com/altair-sossai/l4d2-playstats-hub/blob/main/plugins/README.es.md) en el servidor.
 
 ## Cómo usar
 Pasa el contenido de un archivo de estadísticas al constructor de `Statistics`, o usa `Statistics.TryParse`, que devuelve `false` en lugar de lanzar una excepción cuando el contenido está vacío o no es válido.
@@ -180,6 +180,6 @@ dotnet nuget push ./artifacts/L4D2PlayStats.1.0.0-local.nupkg --source https://a
 El id de paquete `L4D2PlayStats` en nuget.org pertenece a este proyecto, así que para publicar un fork cambia el `<PackageId>` en `L4D2PlayStats/L4D2PlayStats.csproj`, o envíalo a tu propio feed. El paquete incluye el README en inglés y `assets/icon.png`.
 
 ## Repositorios relacionados
-- [l4d2-playstats-api](https://github.com/altair-sossai/l4d2-playstats-api): API que almacena, procesa y sirve los datos de las partidas, construida sobre este paquete.
-- [l4d2-zone-server](https://github.com/altair-sossai/l4d2-zone-server): archivos del servidor, incluido el plugin `l4d2_playstats_sync`.
+- [l4d2-playstats-hub](https://github.com/altair-sossai/l4d2-playstats-hub): sitio que alojas tú mismo, con ranking, estadísticas de las partidas, servidor en vivo, campeonatos y más, construido sobre este paquete. Incluye el plugin `l4d2_playstats_sync`.
+- [l4d2-zone-server](https://github.com/altair-sossai/l4d2-zone-server): archivos del servidor de juego de L4D2 Zone.
 - [L4D2-Competitive-Rework](https://github.com/SirPlease/L4D2-Competitive-Rework): origen del plugin *l4d2_playstats.smx* y de las configs competitivas.
