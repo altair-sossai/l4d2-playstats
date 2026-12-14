@@ -22,6 +22,17 @@ public static class SteamIdHelper
         return authid * 2 + MagicNumber + authServer;
     }
 
+    /// <summary>The SteamID in the form the game servers write, such as <c>STEAM_1:0:15152893</c>.</summary>
+    public static string? CommunityIdToSteamId(long communityId)
+    {
+        if (communityId <= MagicNumber)
+            return null;
+
+        var accountId = communityId - MagicNumber;
+
+        return $"STEAM_1:{accountId % 2}:{accountId / 2}";
+    }
+
     public static string? CommunityIdToSteam3(long communityId)
     {
         if (communityId <= 0)

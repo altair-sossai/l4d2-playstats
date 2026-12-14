@@ -14,6 +14,16 @@ public class SteamIdHelperTests
     }
 
     [TestMethod]
+    public void CommunityIdToSteamId()
+    {
+        Assert.AreEqual("STEAM_1:0:90628109", SteamIdHelper.CommunityIdToSteamId(76561198141521946));
+        Assert.AreEqual("STEAM_1:1:91233069", SteamIdHelper.CommunityIdToSteamId(76561198142731867));
+        Assert.AreEqual(76561197982628757, SteamIdHelper.SteamIdToCommunityId(SteamIdHelper.CommunityIdToSteamId(76561197982628757)!));
+        Assert.IsNull(SteamIdHelper.CommunityIdToSteamId(0));
+        Assert.IsNull(SteamIdHelper.CommunityIdToSteamId(76561197960265728));
+    }
+
+    [TestMethod]
     public void CommunityIdToSteam3()
     {
         Assert.AreEqual("[U:1:181256218]", SteamIdHelper.CommunityIdToSteam3(76561198141521946));

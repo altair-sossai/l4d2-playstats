@@ -56,6 +56,10 @@ public class InfectedPlayer : SteamUser
     public int DmgUpright { get; set; }
     public int DmgTank { get; set; }
     public int DmgTankIncap { get; set; }
+
+    /// <summary>Damage done as Tank, to standing and to incapacitated survivors.</summary>
+    public int DmgTankTotal => DmgTank + DmgTankIncap;
+
     public int DmgScratch { get; set; }
     public int DmgSpit { get; set; }
     public int DmgBoom { get; set; }

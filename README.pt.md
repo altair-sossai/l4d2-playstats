@@ -92,15 +92,16 @@ Um arquivo completo está em [L4D2PlayStats.UnitTest/Statistics](https://github.
 
 | Tipo | O que contém |
 |------|--------------|
-| `Statistics` | `GameRound`, `Halves`, `Scoring`, `PlayerNames`, `TeamA` / `TeamB` (nomes dos sobreviventes de cada time), `MapStart`, `MapEnd`, `MapElapsed`. `ToString()` escreve o conteúdo de volta no formato de arquivo do plugin. |
+| `Statistics` | `GameRound`, `Halves`, `Scoring`, `PlayerNames`, `TeamA` / `TeamB` (nomes dos sobreviventes de cada time), `MapStart`, `MapEnd`, `MapElapsed`, `IsComplete` (o arquivo tem tudo de um mapa terminado), `HalfOf(team)`, `SurvivorsOf(team)` e `ReplacePlayer(...)`. `ToString()` escreve o conteúdo de volta no formato de arquivo do plugin. |
 | `GameRound` | `Round`, `When`, `TeamSize`, `ConfigurationName`, `MapName`. |
-| `Statistics.Half` | `RoundHalf`, `Progress`, `Players`, `InfectedPlayers`, além de `MvpSiDamage`, `MvpCommon`, `LvpFfGiven` e das sequências ordenadas `MvpsSiDamage`, `MvpsCommon`, `LvpsFfGiven`. |
+| `Statistics.Half` | `RoundHalf`, `Progress`, `Players`, `InfectedPlayers`, além de `MvpSiDamage`, `MvpCommon`, `LvpFfGiven` e das sequências ordenadas `MvpsSiDamage`, `MvpsCommon`, `LvpsFfGiven`. Um MVP ou LVP sem nada a mostrar é `null`. `SurvivorsWiped` indica se nenhum sobrevivente estava de pé no fim e `TankWipe` é o infectado que derrubou todos como Tank, deduzido dos horários do half. |
 | `RoundHalf` | Totais do time no half: `Team`, `Restarts`, `PillsUsed`, `KitsUsed`, `DefibsUsed`, `Common`, `SiKilled`, `SiDamage`, `SiSpawned`, `WitchKilled`, `TankKilled`, `Incaps`, `Deaths`, `FfDamageTotal`, horários de início/fim/pausa/tank e `RoundElapsed`, `PauseElapsed`, `TankElapsed`. |
 | `Progress` | `Team`, `Survived`, `MaxCompletionScore`, `MaxFlowDist` e a lista de `Flows` (`FarFlowDist`, `CurFlowDist`). |
-| `Player` | Um sobrevivente em um half: tiros, acertos e headshots por classe de arma, `Common`, `SiKilled`, `SiDamage`, skeets, levels, crowns, `DmgTaken`, fogo amigo causado/recebido (totais e por tipo), `TankDamage`, `WitchDamage`, horários de presença/vivo/de pé. |
-| `InfectedPlayer` | Um jogador infectado em um half: dano (`DmgTotal`, `DmgUpright`, `DmgTank`, ...), `HunterDPs`, `JockeyDPs`, `DeathCharges`, `Booms`, `Ledged`, spawns por classe, `TankPasses`, horários de presença. |
+| `Player` | Um sobrevivente em um half: tiros, acertos e headshots por classe de arma, `Common`, `SiKilled`, `SiDamage`, skeets, levels, crowns, `DmgTaken`, fogo amigo causado/recebido (totais e por tipo), `TankDamage`, `WitchDamage`, horários de presença/vivo/de pé. `SkeetsTotal`, `LevelsTotal` e `CrownsTotal` somam as variações de cada jogada, `AvgClearSeconds` é o `AvgClearTime` em segundos e `Accuracy(weapon)` dá os acertos, os headshots e as taxas com uma `WeaponClass`. |
+| `InfectedPlayer` | Um jogador infectado em um half: dano (`DmgTotal`, `DmgUpright`, `DmgTank`, `DmgTankTotal`, ...), `HunterDPs`, `JockeyDPs`, `DeathCharges`, `Booms`, `Ledged`, spawns por classe, `TankPasses`, horários de presença. |
 | `Scoring` | `TeamA` / `TeamB` (`Letter`, `FirstScoresSet`, `Score`), `ScoreDiff`, `Draw`, `TeamAWon`, `TeamBWon`. |
 | `PlayerName` | `Index`, `SteamId`, `Name`. |
+| `StatisticsFileName` | `When`, `Round` e `MapName` lidos do nome do arquivo com `TryParse` (namespace `L4D2PlayStats.Helpers`). |
 
 `Player`, `InfectedPlayer` e `PlayerName` expõem `SteamId` (como gravado pelo plugin, por exemplo `STEAM_1:0:15152893`) e os derivados `CommunityId` (SteamID64), `Steam3` e `ProfileUrl`. `PlayerName` em `Player` / `InfectedPlayer` é preenchido a partir da seção `[PlayerNames:]`, então fica `null` enquanto essa seção não existe.
 
@@ -109,6 +110,16 @@ Um arquivo completo está em [L4D2PlayStats.UnitTest/Statistics](https://github.
 Horários lidos de timestamps Unix (`StartTime`, `MapStart`, `TimeStartPresent`, ...) são valores `DateTime` em UTC. `GameRound.When` é a data e hora local do servidor, como gravada no arquivo.
 
 A leitura e a escrita não dependem da cultura atual: números, decimais (sempre com ponto) e datas são lidos e gravados do mesmo jeito em um servidor ou site em qualquer idioma, então o `ToString()` devolve o mesmo conteúdo que foi lido.
+
+### Trocando um jogador
+`ReplacePlayer` põe uma conta Steam no lugar de outra em uma linha do arquivo, para um substituto que jogou por ela, e retorna `null` quando trocou ou o motivo quando não trocou (`ReplacePlayerError`). Grave o arquivo de volta com `ToString()`.
+
+```csharp
+var error = statistics.ReplacePlayer(half: 0, survivor: true, replaced: 76561197990571514, replacement: 76561198000000888, name: "Substitute");
+
+if (error == null)
+    File.WriteAllText(path, statistics.ToString());
+```
 
 Pequena amostra dos valores presentes na classe Statistics.
 ```json

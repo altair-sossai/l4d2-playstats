@@ -1,6 +1,9 @@
 ﻿using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using L4D2PlayStats.Enums;
+using L4D2PlayStats.Helpers;
+using L4D2PlayStats.Steam;
 
 namespace L4D2PlayStats;
 
@@ -67,6 +70,89 @@ public class Statistics
     public DateTime? MapEnd { get; set; }
     public TimeSpan? MapElapsed => MapStart == null || MapEnd == null ? null : MapEnd - MapStart;
 
+    /// <summary>
+    ///     Whether the file has everything the plugin writes for a finished map: the game round, both halves with their
+    ///     survivors and infected, the scoring and the names of the players. A file read after the first half is not complete.
+    /// </summary>
+    public bool IsComplete =>
+        GameRound is { Round: > 0, TeamSize: > 0 }
+        && !string.IsNullOrEmpty(GameRound.ConfigurationName)
+        && !string.IsNullOrEmpty(GameRound.MapName)
+        && Halves.Count == 2
+        && Halves.All(half => half is { RoundHalf: not null, Progress: not null, Players.Count: > 0, InfectedPlayers.Count: > 0 })
+        && Scoring is { TeamA: not null, TeamB: not null }
+        && PlayerNames.Count > 0
+        && TeamA.Count > 0
+        && TeamB.Count > 0
+        && MapStart != null
+        && MapEnd != null;
+
+    /// <summary>The half the team played as survivors.</summary>
+    /// <param name="team">Letter of the team, as in <see cref="Teams" />.</param>
+    public Half? HalfOf(char team)
+    {
+        return Halves.FirstOrDefault(half => half.RoundHalf?.Team == team);
+    }
+
+    /// <summary>The names of the survivors of the team, in the order of the <c>[PlayerNames:]</c> section.</summary>
+    /// <param name="team">Letter of the team, as in <see cref="Teams" />.</param>
+    public List<PlayerName> SurvivorsOf(char team)
+    {
+        var survivors = HalfOf(team)?.Players
+            .Select(player => player.CommunityId)
+            .Where(communityId => !string.IsNullOrEmpty(communityId))
+            .ToHashSet();
+
+        return survivors == null ? [] : [.. PlayerNames.Where(playerName => survivors.Contains(playerName.CommunityId))];
+    }
+
+    /// <summary>
+    ///     Puts one Steam account in the place of another on one line of the file: a survivor or an infected of one half, for
+    ///     a substitute who played it. Every number of the line changes owner. The new player is added to
+    ///     <see cref="PlayerNames" /> when the file does not list them yet, because the names and the teams come from there.
+    /// </summary>
+    /// <param name="half">Position of the half in <see cref="Halves" />.</param>
+    /// <param name="survivor">Whether the line is of a survivor; otherwise it is of an infected.</param>
+    /// <param name="replaced">SteamID64 of the player on the line.</param>
+    /// <param name="replacement">SteamID64 of the player who takes the line.</param>
+    /// <param name="name">Name of the new player, used only when the file does not list them yet.</param>
+    /// <returns><see langword="null" /> when the line changed; otherwise why nothing did.</returns>
+    public ReplacePlayerError? ReplacePlayer(int half, bool survivor, long replaced, long replacement, string? name)
+    {
+        var steamId = SteamIdHelper.CommunityIdToSteamId(replacement) ?? throw new ArgumentOutOfRangeException(nameof(replacement), replacement, "Not a SteamID64.");
+
+        if (half < 0 || half >= Halves.Count)
+            return ReplacePlayerError.NotInHalf;
+
+        var from = replaced.ToString(CultureInfo.InvariantCulture);
+        var to = replacement.ToString(CultureInfo.InvariantCulture);
+        var side = Halves[half].Side(survivor).ToList();
+
+        var line = side.FirstOrDefault(player => player.CommunityId == from);
+        if (line == null)
+            return ReplacePlayerError.NotInHalf;
+
+        if (side.Any(player => player.CommunityId == to))
+            return ReplacePlayerError.AlreadyInHalf;
+
+        var team = Halves[half].TeamOf(survivor);
+        if (TeamsOf(to).Any(other => other != team))
+            return ReplacePlayerError.OtherTeam;
+
+        line.SteamId = steamId;
+
+        if (PlayerNames.All(playerName => playerName.CommunityId != to))
+        {
+            var index = PlayerNames.Count == 0 ? 1 : PlayerNames.Max(playerName => playerName.Index) + 1;
+
+            PlayerNames.Add(new PlayerName { Index = index, SteamId = steamId, Name = PlayerName.Clean(name) ?? to });
+        }
+
+        UpdatePlayerName();
+
+        return null;
+    }
+
     public static bool TryParse(string? content, out Statistics? statistics)
     {
         try
@@ -84,6 +170,18 @@ public class Statistics
         {
             statistics = null;
             return false;
+        }
+    }
+
+    private IEnumerable<char?> TeamsOf(string communityId)
+    {
+        foreach (var half in Halves)
+        {
+            if (half.Players.Any(player => player.CommunityId == communityId))
+                yield return half.TeamOf(true);
+
+            if (half.InfectedPlayers.Any(player => player.CommunityId == communityId))
+                yield return half.TeamOf(false);
         }
     }
 
@@ -126,6 +224,9 @@ public class Statistics
 
     private void UpdatePlayerName()
     {
+        TeamA.Clear();
+        TeamB.Clear();
+
         // A Steam account listed twice must not make the whole file unreadable: the first name wins.
         var names = PlayerNames
             .Where(p => !string.IsNullOrEmpty(p.CommunityId))
@@ -203,13 +304,53 @@ public class Statistics
         public List<Player> Players { get; set; } = [];
         public List<InfectedPlayer> InfectedPlayers { get; set; } = [];
 
-        public Player? MvpSiDamage => MvpsSiDamage.FirstOrDefault();
-        public Player? MvpCommon => MvpsCommon.FirstOrDefault();
-        public Player? LvpFfGiven => LvpsFfGiven.FirstOrDefault();
+        /// <summary>The survivor with the most damage to special infected; <see langword="null" /> when nobody did any.</summary>
+        public Player? MvpSiDamage => MvpsSiDamage.FirstOrDefault(player => player.SiDamage > 0);
+
+        /// <summary>The survivor with the most common infected killed; <see langword="null" /> when nobody killed any.</summary>
+        public Player? MvpCommon => MvpsCommon.FirstOrDefault(player => player.Common > 0);
+
+        /// <summary>The survivor with the most friendly fire given; <see langword="null" /> when there was none.</summary>
+        public Player? LvpFfGiven => LvpsFfGiven.FirstOrDefault(player => player.FfGiven > 0);
 
         public IEnumerable<Player> MvpsSiDamage => Players.OrderByDescending(o => o.SiDamage);
         public IEnumerable<Player> MvpsCommon => Players.OrderByDescending(o => o.Common);
         public IEnumerable<Player> LvpsFfGiven => Players.OrderByDescending(o => o.FfGiven);
+
+        /// <summary>Whether no survivor was standing when the half ended.</summary>
+        public bool SurvivorsWiped => Progress is { Survived: 0 };
+
+        /// <summary>
+        ///     The infected player who took the survivors down as Tank; <see langword="null" /> when it was not a Tank that
+        ///     ended the half.
+        /// </summary>
+        /// <remarks>
+        ///     The file has no field for it, so it is deduced. The plugin stops the Tank's clock when the Tank dies or, with a
+        ///     Tank still up, at the end of the half, in the same instant it stops the half's clock. So a Tank that was alive
+        ///     when the survivors went down ends in the same second as the half, and a Tank that died before ends earlier. The
+        ///     wipe goes to the player with the most damage as Tank in the half: a Tank driven by a bot, or one that never hit
+        ///     a survivor, gives none.
+        /// </remarks>
+        public InfectedPlayer? TankWipe => SurvivorsWiped && TankAliveAtTheEnd
+            ? InfectedPlayers
+                .Where(player => !string.IsNullOrEmpty(player.CommunityId) && player.DmgTankTotal > 0)
+                .MaxBy(player => player.DmgTankTotal)
+            : null;
+
+        private bool TankAliveAtTheEnd => RoundHalf is { StartTimeTank: not null, EndTime: not null } && RoundHalf.StopTimeTank == RoundHalf.EndTime;
+
+        // The survivors of a half are its team; the infected are the other one.
+        internal char? TeamOf(bool survivor)
+        {
+            var team = RoundHalf?.Team ?? Progress?.Team;
+
+            return survivor ? team : Teams.Opposite(team);
+        }
+
+        internal IEnumerable<SteamUser> Side(bool survivor)
+        {
+            return survivor ? Players : InfectedPlayers;
+        }
 
         public override string ToString()
         {

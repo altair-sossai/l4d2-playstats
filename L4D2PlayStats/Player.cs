@@ -2,6 +2,7 @@
 using System.Text;
 using L4D2PlayStats.Enums;
 using L4D2PlayStats.Extensions;
+using L4D2PlayStats.Models;
 using L4D2PlayStats.Steam;
 
 namespace L4D2PlayStats;
@@ -175,6 +176,19 @@ public class Player : SteamUser
     public int FfTakenTotal { get; set; }
     public int Clears { get; set; }
     public int AvgClearTime { get; set; }
+
+    /// <summary><see cref="AvgClearTime" />, which the plugin writes in milliseconds, in seconds.</summary>
+    public decimal AvgClearSeconds => AvgClearTime / 1000m;
+
+    /// <summary>Every skeet: clean, on a hurt hunter and with a melee weapon.</summary>
+    public int SkeetsTotal => Skeets + SkeetsHurt + SkeetsMelee;
+
+    /// <summary>Every level: clean and on a hurt charger.</summary>
+    public int LevelsTotal => Levels + LevelsHurt;
+
+    /// <summary>Every crown: clean and on a hurt witch.</summary>
+    public int CrownsTotal => Crowns + CrownsHurt;
+
     public DateTime? TimeStartPresent { get; set; }
     public DateTime? TimeStopPresent { get; set; }
     public TimeSpan? TimePresentElapsed => TimeStartPresent == null || TimeStopPresent == null ? null : TimeStopPresent - TimeStartPresent;
@@ -184,6 +198,19 @@ public class Player : SteamUser
     public DateTime? TimeStartUpright { get; set; }
     public DateTime? TimeStopUpright { get; set; }
     public TimeSpan? TimeUprightElapsed => TimeStartUpright == null || TimeStopUpright == null ? null : TimeStopUpright - TimeStartUpright;
+
+    /// <summary>Shots, hits, headshots and their rates with one weapon class.</summary>
+    public WeaponAccuracy Accuracy(WeaponClass weapon)
+    {
+        var stats = weapon.Stats();
+
+        return new WeaponAccuracy(Value(stats.Shots), Value(stats.Hits), Value(stats.HitsSi), Value(stats.HitsTank), Value(stats.Headshots), Value(stats.HeadshotsSi));
+    }
+
+    private int Value(PlayerStats? playerStats)
+    {
+        return playerStats == null ? 0 : (int)this[playerStats.Value];
+    }
 
     public long this[PlayerStats playerStats]
     {
